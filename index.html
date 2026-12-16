@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0d"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lumière – AI photo studio</title>
+<!-- Every visitor pastes their OWN free Gemini key (kept in their browser only).
+     Never hard-code your own key in this file: anyone could read it. -->
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#0b0b0d;--p:#141417;--r:#1d1d22;--l:#2a2a31;--a:#c8a97e;--a2:#ecd2a8;--t:#f1eee9;--m:#8f8c86;--ok:#7fb88a;--bad:#ee8a8a}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--t);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;height:100dvh;-webkit-font-smoothing:antialiased}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--l)}
+.logo{font:italic 26px/1 Georgia,"Times New Roman",serif;color:var(--a2);margin-right:10px;letter-spacing:.2px}
+input,select,textarea,button{font:inherit;color:var(--t)}
+#key,select{background:var(--p);border:1px solid var(--l);border-radius:8px;padding:7px 11px}
+#key{width:min(290px,100%)}
+#key:focus,#in:focus,select:focus{border-color:var(--a);outline:0}
+.chk{font-size:13px;color:var(--m);display:flex;gap:6px;align-items:center}
+.chk input{accent-color:var(--a)}
+button{background:var(--r);border:1px solid var(--l);border-radius:8px;padding:7px 14px;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+button:hover{border-color:var(--a)}button:active{transform:translateY(1px)}
+button.pri{background:var(--a);border-color:var(--a);color:#1a0e04;font-weight:600}
+button.pri:hover{background:var(--a2)}
+button.on{background:var(--a);color:#1a0e04;border-color:var(--a)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+#stat{margin-left:auto;font-size:13px;color:var(--bad);display:flex;align-items:center;gap:7px}
+#stat::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#stat.ok{color:var(--ok)}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px;padding:14px 20px 20px}
+section{min-height:0;display:flex;flex-direction:column;background:var(--p);border:1px solid var(--l);border-radius:16px;overflow:hidden}
+#log{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.m{max-width:68ch}
+.m.u{align-self:flex-end;background:var(--r);border:1px solid var(--l);border-radius:14px 14px 4px 14px;padding:9px 13px;color:#dcebd6}
+.m.err{color:var(--bad)}.m.note{color:var(--m);font-size:13px}.m.ok{color:var(--a2);font-size:13px;border-left:2px solid var(--a);padding-left:10px}
+.m p{margin:0 0 6px}.m h4{font:italic 19px Georgia,serif;color:var(--a2);margin:2px 0 6px}
+.m li{display:list-item;list-style:disc;margin-left:1.3em}
+.m code{background:var(--r);padding:1px 5px;border-radius:4px}
+.th{max-width:140px;border-radius:8px;margin-top:6px;display:block}
+.dim{color:var(--m)}
+.chips,.row,.bar{display:flex;gap:7px;padding:10px 14px;flex-wrap:wrap;align-items:center}
+.chips{padding-top:0}.chips button{border-radius:999px;font-size:13px;padding:5px 13px}
+.row{border-top:1px solid var(--l);align-items:flex-end}
+#in{flex:1;min-width:0;background:var(--bg);border:1px solid var(--l);border-radius:10px;padding:9px 12px;resize:none}
+.bar{border-bottom:1px solid var(--l)}
+.bar button{border-radius:0;margin-right:-8px}.bar button:first-child{border-radius:8px 0 0 8px}.bar button:last-child{border-radius:0 8px 8px 0;margin:0}
+#stage{flex:1;min-height:240px;display:grid;place-items:center;padding:14px;background:#08080a;position:relative}
+canvas{width:100%;height:100%;object-fit:contain}
+#empty{position:absolute;color:var(--m);text-align:center;border:1.5px dashed var(--l);border-radius:16px;padding:30px 38px;line-height:1.7}
+#empty b{display:block;color:var(--t);font:italic 22px Georgia,serif;font-weight:400}
+#ctl{padding:12px 16px 16px;border-top:1px solid var(--l);overflow:auto;max-height:44%}
+#sl{display:grid;grid-template-columns:1fr 1fr;gap:4px 26px}
+#sl label{display:grid;grid-template-columns:5.6em 1fr 2.6em;gap:10px;align-items:center;font-size:13px;color:var(--m)}
+#sl output{text-align:right;color:var(--t);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;height:20px;background:transparent;width:100%;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:var(--l)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--l)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--a2);border:2px solid var(--p);margin-top:-6px;box-shadow:0 0 0 1px var(--a)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--a2);border:2px solid var(--p);box-shadow:0 0 0 1px var(--a)}
+.tools{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.tools .sp{flex:1}
+@media(max-width:860px){body{height:auto;min-height:100dvh}main{grid-template-columns:1fr;padding:10px}header{padding:10px 12px}#log{max-height:55vh}#ctl{max-height:none}#sl{grid-template-columns:1fr}}
+button{position:relative;overflow:hidden}
+button::after{content:"";position:absolute;left:var(--x,50%);top:var(--y,50%);width:10px;height:10px;border-radius:50%;background:currentColor;opacity:0;transform:translate(-50%,-50%) scale(0);pointer-events:none}
+button.rip::after{animation:rip .55s ease-out}
+@keyframes rip{0%{opacity:.28;transform:translate(-50%,-50%) scale(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(22)}}
+button:hover{transform:translateY(-1px)}button:active{transform:scale(.95)}
+.chips button:hover{box-shadow:0 5px 16px #0007}
+.m{animation:in .35s cubic-bezier(.2,.8,.2,1)}.m.u{animation-name:inr}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}@keyframes inr{from{opacity:0;transform:translateX(14px)}}
+canvas{animation:fade .5s}@keyframes fade{from{opacity:0}}
+input[type=range]::-webkit-slider-thumb{transition:transform .15s}input[type=range]:active::-webkit-slider-thumb{transform:scale(1.35)}
+.think i{font-style:normal;animation:bl 1.2s infinite}.think i:nth-child(2){animation-delay:.2s}.think i:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.sp{flex:1}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:16px;padding:0;width:min(980px,94vw);max-height:88vh;margin:auto}
+dialog[open]{animation:pop .25s cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{opacity:0;transform:scale(.96) translateY(10px)}}
+dialog::backdrop{background:#000a;backdrop-filter:blur(3px)}
+.ch{display:flex;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--l)}
+.ch b{font:italic 20px Georgia,serif;font-weight:400;color:var(--a2)}
+#cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;padding:16px;overflow:auto;max-height:calc(88vh - 66px)}
+.c{background:var(--r);border:1px solid var(--l);border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;animation:in .4s both}
+.c:hover{transform:translateY(-3px);border-color:var(--a)}.c.best{border-color:var(--a)}
+.c img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.c div{padding:8px 10px;font-size:12px;color:var(--m)}.c div b{color:var(--a2);font:inherit;font-weight:600}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">Lumière</span>
+  <input id="key" type="password" placeholder="Paste your Gemini API key" autocomplete="off" aria-label="Gemini API key">
+  <label class="chk"><input id="rem" type="checkbox"> Remember on this device</label>
+  <button id="conn" class="pri">Connect</button>
+  <select id="model" aria-label="Model"></select>
+  <button id="inst" class="pri" hidden>Install app</button><span id="stat">Not connected</span>
+</header>
+<main>
+  <section id="chat">
+    <div id="log" aria-live="polite"></div>
+    <div class="chips">
+      <button data-q="Professionally edit this photo. Briefly say what you noticed, then apply the best enhancement.">Auto edit</button>
+      <button data-q="Analyze this photo: subject, lighting, composition, technical quality, and what to improve. Do not apply edits yet.">Analyze</button>
+      <button data-q="Suggest and apply a color grade that suits this photo.">Color grade</button>
+      <button data-q="Blur the background behind the main subject with a local edit, keeping the subject sharp.">Blur background</button>
+      <button data-q="Explain, in simple terms for a beginner, what each of my current settings does to this photo and why it helps. Do not change any settings.">Explain my edits</button>
+      <button id="cullb" title="Pick several photos and find the best ones">Cull photos</button>
+      <button id="match" title="Pick a photo whose look you love and the AI recreates it on yours">Match a look</button>
+    </div>
+    <div class="row">
+      <button id="up" title="Choose a photo" aria-label="Choose a photo">📎</button>
+      <textarea id="in" rows="2" placeholder="Ask for an edit, like “make it warmer”, or chat about photography"></textarea>
+      <button id="send" class="pri">Send</button>
+    </div>
+  </section>
+  <section id="ed">
+    <div class="bar">
+      <button data-v="before">Before</button><button data-v="after">After</button><button data-v="split" class="on">Split</button>
+    </div>
+    <div id="stage"><canvas id="cv" hidden></canvas><p id="empty"><b>Drop a photo here</b>or choose one with 📎</p></div>
+    <div id="ctl">
+      <div id="sl"></div>
+      <div class="tools">
+        <select id="flt" aria-label="Filter"></select>
+        <span id="pre" class="tools" style="margin:0"></span>
+      </div>
+      <div class="tools">
+        <button id="undo">Undo</button><button id="redo">Redo</button><button id="reset">Reset</button>
+        <button id="rot">Rotate</button><button id="flip">Flip</button><button id="asharp" title="Measures how soft the photo is and sets Sharpness for you">Auto sharpen</button><button id="aisharp" title="Gemini looks at the photo and picks the Sharpness (needs your key)">AI sharpen</button>
+        <button id="xmp" title="Save these settings as a Lightroom preset (.xmp)">Lightroom preset</button><span class="sp"></span><button id="save" class="pri">Download</button>
+      </div>
+    </div>
+  </section>
+</main>
+<input id="file" type="file" accept="image/*" hidden>
+<input id="ref" type="file" accept="image/*" hidden>
+<input id="many" type="file" accept="image/*" multiple hidden>
+<dialog id="cull"><div class="ch"><b>Cull photos</b><span id="cn" class="dim"></span><span class="sp"></span><button id="aip" class="pri">AI pick best</button><button id="cx">Close</button></div><div id="cg"></div></dialog>
+<script>
+const $=s=>document.querySelector(s),API='https://generativelanguage.googleapis.com/v1beta/';
+const R={brightness:[-100,100],contrast:[-100,100],highlights:[-100,100],shadows:[-100,100],saturation:[-100,100],warmth:[-100,100],tint:[-100,100],sharpness:[0,100],vignette:[0,100],grain:[0,100]};
+const FL=['none','bw','sepia','vintage','cinematic','faded','vivid'];
+const D={...Object.fromEntries(Object.keys(R).map(k=>[k,0])),filter:'none',rotate90:0,flip_h:false,local:[]};
+const PRE={'Portrait glow':{brightness:8,contrast:-5,saturation:-4,sharpness:15,warmth:12,highlights:-15,shadows:15,vignette:15},
+ 'Moody':{brightness:-6,contrast:25,saturation:12,sharpness:35,warmth:-8,highlights:-25,shadows:-10,vignette:30},
+ 'Instagram':{brightness:5,contrast:15,saturation:25,sharpness:25,warmth:8,vignette:10},
+ 'Bright & airy':{brightness:18,contrast:-10,saturation:-8,sharpness:10,warmth:5,highlights:-10,shadows:30,filter:'faded'},
+ 'Vintage film':{contrast:5,vignette:25,grain:25,filter:'vintage'},'Cinematic':{contrast:10,vignette:25,filter:'cinematic'},
+ 'B&W':{contrast:22,sharpness:20,vignette:20,grain:15,filter:'bw'}};
+const SYS='You are Lumière, an expert photographer and retoucher inside a web photo editor. You can see uploaded photos and you control the editor by returning settings; the app applies them, so never claim to have edited pixels yourself. '+
+'Settings: brightness, contrast, highlights (negative recovers bright areas), shadows (positive lifts dark areas), saturation, warmth (+ warmer), tint (+ magenta), all integers -100..100; sharpness, vignette, grain 0..100; filter is one of none, bw, sepia, vintage, cinematic, faded, vivid; rotate90 is 0, 90, 180 or 270; flip_h is true or false. '+
+'When the user asks to edit, enhance, fix, brighten, warm up or apply a look (or uploads a photo with no instructions), reply with 2-5 short lines saying what you changed and why, then ONE block that starts with three backticks and the word edits, holds a JSON object with ONLY the settings to change, and ends with three backticks. '+
+'For edits to PART of the photo (brighten a face, darken the sky, blur the background) include "local": up to 4 entries, each {"label":"face","box":[ymin,xmin,ymax,xmax]} with the box in 0-1000 image coordinates around that subject, plus any of brightness, contrast, saturation, warmth, tint, highlights, shadows, sharpness (same ranges) or "blur" 0..100 with "outside":true to blur everything outside the box (background blur). The list replaces the previous one each time; send [] to clear it. '+
+'Each message ends with [App context] listing the current non-default settings; adjust relative to them. Be subtle (usually within +/-30). For questions or critique, answer normally with no block. If no photo is loaded, do not include a block. Be warm and concise.';
+const AUTO='Professionally edit this photo. Briefly say what you noticed, then apply the best enhancement.';
+let P={...D},src,base,name='photo',hist=[],hp=-1,mode='split',key='',model='',chat=[],sent=false,busy=false,noise,raf;
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const nd=()=>Object.fromEntries(Object.entries(P).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(D[k])));
+function clean(d,b){const o={...b};for(const k in R)if(k in d){const v=+d[k];if(isFinite(v))o[k]=Math.round(Math.max(R[k][0],Math.min(R[k][1],v)))}
+ const f=String(d.filter||'').toLowerCase();if(FL.includes(f))o.filter=f;
+ if(isFinite(+d.rotate90)&&'rotate90' in d)o.rotate90=((Math.round(+d.rotate90/90)*90)%360+360)%360;
+ if('flip_h' in d)o.flip_h=d.flip_h===true||d.flip_h==='true';
+ if(Array.isArray(d.local))o.local=d.local.slice(0,4).map(l=>{const b=l&&(l.box||l.box_2d);if(!Array.isArray(b)||b.length!==4)return null;const q=b.map(v=>Math.max(0,Math.min(1000,+v||0)));if(q[2]<=q[0]||q[3]<=q[1])return null;
+  const e={label:String(l.label||'area').slice(0,30),box:q,blur:Math.max(0,Math.min(100,+l.blur||0)),outside:l.outside===true||l.outside==='true'};
+  for(const k in R)if(k!=='vignette'&&k!=='grain'&&k in l){const v=+l[k];if(isFinite(v))e[k]=Math.max(R[k][0],Math.min(R[k][1],Math.round(v)))}return e}).filter(Boolean);
+ return o}
+
+/* ---------- photo engine ---------- */
+function geo(s,max){let w=s.width,h=s.height;const k=max?Math.min(1,max/Math.max(w,h)):1;w=Math.round(w*k);h=Math.round(h*k);
+ const q=P.rotate90%180!==0,c=document.createElement('canvas');c.width=q?h:w;c.height=q?w:h;const x=c.getContext('2d');
+ x.translate(c.width/2,c.height/2);x.rotate(P.rotate90*Math.PI/180);if(P.flip_h)x.scale(-1,1);x.drawImage(s,-w/2,-h/2,w,h);return c}
+function process(id,p){
+ const d=id.data,w=id.width,h=id.height,br=1+p.brightness/100,ct=1+p.contrast/100,sa=1+p.saturation/100,
+  hi=p.highlights*.6,sh=p.shadows*.6,wm=p.warmth*.25,tn=p.tint*.2,L=new Uint8ClampedArray(256);
+ for(let v=0;v<256;v++){const x=(v*br-128)*ct+128,t=Math.min(1,Math.max(0,x/255));L[v]=x+sh*(1-t)*(1-t)+hi*t*t}
+ let r,g,b,y;const S=s=>{y=.299*r+.587*g+.114*b;r=y+(r-y)*s;g=y+(g-y)*s;b=y+(b-y)*s};
+ for(let i=0;i<d.length;i+=4){r=L[d[i]]+wm;g=L[d[i+1]]-tn;b=L[d[i+2]]-wm;if(sa!==1)S(sa);
+  switch(p.filter){
+   case'bw':y=.299*r+.587*g+.114*b;r=g=b=y;break;
+   case'sepia':y=.299*r+.587*g+.114*b;r=y*1.08+22;g=y*.95+10;b=y*.72;break;
+   case'vintage':r=r*.88+30;g=g*.88+22;b=b*.88+12;S(.8);break;
+   case'cinematic':{r=(r-128)*1.12+128;g=(g-128)*1.12+128;b=(b-128)*1.12+128;const tr=Math.min(1,Math.max(0,r/255)),tb=Math.min(1,Math.max(0,b/255));r+=14*tr-10*(1-tr);b+=20*(1-tb)-14*tb;S(.92);break}
+   case'faded':r=r*.85+30;g=g*.85+30;b=b*.85+30;S(.85);break;
+   case'vivid':r=(r-128)*1.1+128;g=(g-128)*1.1+128;b=(b-128)*1.1+128;S(1.35)}
+  d[i]=r;d[i+1]=g;d[i+2]=b}
+ if(p.sharpness){const c=new Uint8ClampedArray(d),a=p.sharpness/100*1.5,W=w*4;
+  for(let yy=1;yy<h-1;yy++)for(let xx=1;xx<w-1;xx++){const i=(yy*w+xx)*4;for(let k=0;k<3;k++){const j=i+k,bl=(c[j-4]+c[j+4]+c[j-W]+c[j+W]+c[j-W-4]+c[j-W+4]+c[j+W-4]+c[j+W+4]+c[j])/9;d[j]=c[j]+a*(c[j]-bl)}}}
+ if(p.vignette||p.grain){
+  if(!noise||noise.length!==w*h){noise=new Float32Array(w*h);for(let i=0;i<noise.length;i++)noise[i]=Math.random()+Math.random()+Math.random()-1.5}
+  const vg=p.vignette/100*.9,gn=p.grain*.55;
+  for(let yy=0,i=0,n=0;yy<h;yy++){const dy=(yy/h-.5)*2;for(let xx=0;xx<w;xx++,i+=4,n++){const dx=(xx/w-.5)*2;let m=1;
+   if(vg)m=1-vg*Math.pow(Math.max(0,dx*dx+dy*dy-.4)/1.6,1.3);
+   const ns=gn?noise[n]*gn:0;d[i]=d[i]*m+ns;d[i+1]=d[i+1]*m+ns;d[i+2]=d[i+2]*m+ns}}}}
+function locals(id){const W=id.width,H=id.height,d=id.data;
+ for(const l of P.local||[]){const[y0,x0,y1,x1]=l.box,cx=(x0+x1)/2e3*W,cy=(y0+y1)/2e3*H,rx=Math.max(8,(x1-x0)/2e3*W*1.15),ry=Math.max(8,(y1-y0)/2e3*H*1.15),
+  wt=(x,y)=>Math.min(1,Math.max(0,1-(Math.hypot((x-cx)/rx,(y-cy)/ry)-.6)/.5));
+  if(l.blur){const c=document.createElement('canvas');c.width=W;c.height=H;const bc=c.getContext('2d');bc.putImageData(id,0,0);
+   const k=Math.max(2,Math.round(2+l.blur/6)),s=document.createElement('canvas');s.width=Math.ceil(W/k);s.height=Math.ceil(H/k);
+   const sc=s.getContext('2d');sc.imageSmoothingQuality='high';sc.drawImage(c,0,0,s.width,s.height);
+   bc.imageSmoothingQuality='high';bc.clearRect(0,0,W,H);bc.drawImage(s,0,0,W,H);const bd=bc.getImageData(0,0,W,H).data;
+   for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){let w=wt(x,y);if(l.outside)w=1-w;if(w>0){d[i]+=(bd[i]-d[i])*w;d[i+1]+=(bd[i+1]-d[i+1])*w;d[i+2]+=(bd[i+2]-d[i+2])*w}}}
+  else{const sx=Math.max(0,Math.floor(cx-rx*1.2)),sy=Math.max(0,Math.floor(cy-ry*1.2)),ex=Math.min(W,Math.ceil(cx+rx*1.2)),ey=Math.min(H,Math.ceil(cy+ry*1.2)),sw=ex-sx,sh=ey-sy;if(sw<2||sh<2)continue;
+   const sub=new ImageData(sw,sh);for(let y=0;y<sh;y++){const a=((sy+y)*W+sx)*4;sub.data.set(d.subarray(a,a+sw*4),y*sw*4)}
+   process(sub,{...D,...l,local:[]});
+   for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){const w=wt(sx+x,sy+y);if(w>0){const i=((sy+y)*W+sx+x)*4,j=(y*sw+x)*4;for(let k=0;k<3;k++)d[i+k]+=(sub.data[j+k]-d[i+k])*w}}}}}
+function draw(){if(!base)return;const c=$('#cv'),W=base.width,H=base.height;c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(base,0,0);
+ if(mode==='before')return;const id=x.getImageData(0,0,W,H);process(id,P);locals(id);
+ if(mode==='after')x.putImageData(id,0,0);else{const m=W>>1;x.putImageData(id,0,0,m,0,W-m,H);x.fillStyle='#e8c99e';x.fillRect(m-1,0,2,H)}}
+const redraw=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+const rebase=()=>{base=geo(src,1400)};
+
+/* ---------- controls + history ---------- */
+const sl={};
+for(const k in R){const l=document.createElement('label');l.innerHTML='<span>'+k[0].toUpperCase()+k.slice(1)+'</span><input type="range" min="'+R[k][0]+'" max="'+R[k][1]+'" value="0"><output>0</output>';
+ const i=l.querySelector('input'),o=l.querySelector('output');sl[k]={i,o};
+ i.oninput=()=>{P[k]=+i.value;o.textContent=i.value;redraw()};i.onchange=()=>commit(k[0].toUpperCase()+k.slice(1));
+ i.ondblclick=()=>{i.value=0;i.oninput();i.onchange()};$('#sl').append(l)}
+$('#flt').innerHTML=FL.map(f=>'<option>'+f+'</option>').join('');
+$('#flt').onchange=e=>{P.filter=e.target.value;redraw();commit('Filter')};
+for(const n in PRE){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(!src)return note('Open a photo first.');
+ P=clean(PRE[n],{...D,rotate90:P.rotate90,flip_h:P.flip_h});sync();redraw();commit(n)};$('#pre').append(b)}
+function sync(){for(const k in sl){sl[k].i.value=P[k];sl[k].o.textContent=P[k]}$('#flt').value=P.filter}
+function commit(t){const s=JSON.stringify(P);if(hist[hp]&&hist[hp].s===s)return;hist=hist.slice(0,hp+1);hist.push({s,t});hp=hist.length-1}
+function go(i){if(!src||i<0||i>=hist.length)return;hp=i;P=JSON.parse(hist[i].s);rebase();sync();redraw()}
+$('#undo').onclick=()=>go(hp-1);$('#redo').onclick=()=>go(hp+1);
+$('#reset').onclick=()=>{if(!src)return;P={...D};rebase();sync();redraw();commit('Reset')};
+$('#rot').onclick=()=>{if(!src)return;P.rotate90=(P.rotate90+90)%360;rebase();redraw();commit('Rotate')};
+function lapVar(cv=base){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.drawImage(cv,0,0);
+ const{data:d,width:w,height:h}=x.getImageData(0,0,c.width,c.height),g=new Float32Array(w*h);
+ for(let i=0,n=0;n<g.length;i+=4,n++)g[n]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+ let s=0,q=0,n=0;for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const j=y*w+xx,l=4*g[j]-g[j-1]-g[j+1]-g[j-w]-g[j+w];s+=l;q+=l*l;n++}
+ return q/n-(s/n)**2}
+$('#asharp').onclick=()=>{if(!src)return note('Open a photo first.');
+ const amt=Math.round(Math.max(10,Math.min(85,(3.2-Math.log10(lapVar()+1))/1.5*75+10)));
+ P.sharpness=amt;sync();redraw();commit('Auto sharpen');
+ add('ok','Auto sharpen: '+(amt>55?'this photo looks soft, so I applied a strong sharpen':amt>25?'a moderate sharpen suits this photo':'it is already crisp, so I kept it light')+' (Sharpness '+amt+'). Fine-tune with the slider, or Undo.')};
+$('#aisharp').onclick=()=>{if(!src)return note('Open a photo first.');
+ send('Judge how sharp this photo is and choose the best Sharpness setting (0-100). Soft or slightly blurry photos need more; noisy, grainy or already crisp photos need less so noise is not amplified. A local measurement of edge contrast scored '+Math.round(lapVar())+' (below about 100 is soft, above about 800 is very crisp). Change ONLY the sharpness setting, and tell me in one or two sentences what you saw.')};
+$('#flip').onclick=()=>{if(!src)return;P.flip_h=!P.flip_h;rebase();redraw();commit('Flip')};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{mode=b.dataset.v;document.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b));redraw()});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){const k=e.key.toLowerCase();
+ if(k==='z'){e.preventDefault();go(e.shiftKey?hp+1:hp-1)}else if(k==='y'){e.preventDefault();go(hp+1)}}});
+$('#save').onclick=()=>{if(!src)return note('Open a photo first.');const c=geo(src,0),x=c.getContext('2d'),id=x.getImageData(0,0,c.width,c.height);process(id,P);locals(id);x.putImageData(id,0,0);
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name+'_lumiere.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4e3)},'image/jpeg',.95)};
+
+/* ---------- photos ---------- */
+async function load(f){if(!f||!f.type.startsWith('image/'))return;
+ try{src=await createImageBitmap(f)}catch(e){return note('This browser cannot open that photo format. Try a JPG or PNG.')}
+ name=f.name.replace(/\.[^.]+$/,'');P={...D};hist=[];hp=-1;sent=false;rebase();commit('Original');sync();
+ $('#empty').hidden=true;$('#cv').hidden=false;redraw();note('Photo loaded. Ask for an edit or click Auto edit.')}
+$('#up').onclick=()=>$('#file').click();$('#file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
+
+/* ---------- chat ---------- */
+function add(cls,html){const d=document.createElement('div');d.className='m '+cls;d.innerHTML=html;$('#log').append(d);$('#log').scrollTop=1e9;return d}
+const note=t=>add('note',esc(t)),stat=(t,bad)=>{$('#stat').textContent=t;$('#stat').className=bad===0?'ok':''};
+function md(t){return esc(t).split('\n').map(l=>{l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/`([^`]+)`/g,'<code>$1</code>');
+ let m;if(m=l.match(/^\s*[-*•]\s+(.*)/))return'<li>'+m[1]+'</li>';if(m=l.match(/^#+\s+(.*)/))return'<h4>'+m[1]+'</h4>';return l.trim()?'<p>'+l+'</p>':''}).join('')}
+function extract(t){const m=t.match(/```(?:edits|json)?\s*(\{[\s\S]*?\})\s*```/i);if(!m)return[t,null];
+ try{const o=JSON.parse(m[1]);if(Object.keys(o).some(k=>k in D))return[(t.slice(0,m.index)+t.slice(m.index+m[0].length)).trim(),o]}catch(e){}return[t,null]}
+function friendly(m){m=String(m);return/API key not valid|API_KEY_INVALID/i.test(m)?'Google rejected that key. Create a new one at aistudio.google.com, copy the whole key, and paste it again.':
+ /quota|429|RESOURCE_EXHAUSTED/i.test(m)?'Free-tier limit reached. Wait a minute or pick another model.':/not found|404/i.test(m)?'That model is not available for your key. Pick another one from the model menu.':
+ /Failed to fetch|NetworkError/i.test(m)?'Could not reach Google. Check your internet connection.':m}
+function apply(ed){const o=P,n=clean(ed,o),ch=Object.keys(n).filter(k=>JSON.stringify(n[k])!==JSON.stringify(o[k]));if(!ch.length)return note('Nothing needed changing.');
+ P=n;if(n.rotate90!==o.rotate90||n.flip_h!==o.flip_h)rebase();sync();redraw();commit('AI edit');
+ add('ok','Applied: '+ch.map(k=>k==='local'?(n.local.length?'local edits ('+n.local.map(l=>l.label).join(', ')+')':'local edits cleared'):k+' '+(typeof n[k]==='number'&&R[k]&&R[k][0]<0&&n[k]>0?'+':'')+n[k]).join(', ')+'. Undo with Ctrl+Z.')}
+async function connect(){key=$('#key').value.trim().replace(/^["']|["']$/g,'');if(!key)return stat('Paste your key first');stat('Checking key…');
+ try{const r=await fetch(API+'models?pageSize=1000',{headers:{'x-goog-api-key':key}}),j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/^models\/gemini/.test(m.name)&&!/embed|tts|image|live|audio|robotics|computer/.test(m.name)).map(m=>m.name.slice(7));
+  if(!ms.length)throw new Error('No Gemini chat models are available for this key.');
+  ms.sort((a,b)=>(/flash/.test(b)-/flash/.test(a))||a.localeCompare(b));
+  model=['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash-lite'].find(m=>ms.includes(m))||ms[0];
+  $('#model').innerHTML=ms.map(m=>'<option>'+m+'</option>').join('');$('#model').value=model;
+  try{$('#rem').checked?localStorage.setItem('lum_key',key):localStorage.removeItem('lum_key')}catch(e){}
+  stat('Connected',0);note('Connected. Open a photo and tell me what you would like to do.')}
+ catch(e){key='';stat('Not connected');add('err',esc(friendly(e.message)))}}
+async function send(t,extra){if(busy)return;if(!key)return note('Paste your Gemini key above and click Connect first.');
+ t=(t||$('#in').value).trim();const fresh=src&&!sent&&!extra;if(!t&&!fresh)return;$('#in').value='';
+ add('u',esc(t||'(photo)')+(fresh?'<img class="th" alt="" src="'+base.toDataURL('image/jpeg',.6)+'">':''));
+ const parts=[];if(fresh){parts.push({inline_data:{mime_type:'image/jpeg',data:base.toDataURL('image/jpeg',.85).split(',')[1]}});sent=true}
+ if(extra)parts.push(...extra);
+ parts.push({text:(t||AUTO)+'\n\n[App context: '+(src?'a photo is loaded; non-default settings: '+JSON.stringify(nd()):'no photo is loaded')+']'});
+ chat.push({role:'user',parts});busy=true;$('#send').disabled=true;const th=add('a','<span class="dim think">Thinking<i>.</i><i>.</i><i>.</i></span>');
+ try{const r=await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({system_instruction:{parts:[{text:SYS}]},contents:chat})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  const txt=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');if(!txt)throw new Error('Empty reply, possibly blocked by a safety filter. Try rephrasing.');
+  chat.push({role:'model',parts:[{text:txt}]});const[body,ed]=extract(txt);th.innerHTML=md(body);if(ed&&src)apply(ed)}
+ catch(e){chat.pop();if(fresh)sent=false;th.className='m err';th.textContent=friendly(e.message)}
+ busy=false;$('#send').disabled=false}
+$('#match').onclick=()=>{if(!src)return note('Open your photo first with 📎, then pick a reference.');$('#ref').click()};
+$('#ref').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let bm;try{bm=await createImageBitmap(f)}catch(x){return note('Could not open that reference photo.')}
+ const k=Math.min(1,1024/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ const part=cv=>({inline_data:{mime_type:'image/jpeg',data:cv.toDataURL('image/jpeg',.85).split(',')[1]}});sent=true;
+ send('The FIRST image is my photo and the SECOND image is a reference. Adjust my photo\'s settings so it matches the reference\'s color grade, tone, contrast, saturation, warmth and mood. Use global settings and the filter only, and say in two sentences what you matched.',[part(base),part(c)])};
+addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const r=b.getBoundingClientRect();b.style.setProperty('--x',e.clientX-r.left+'px');b.style.setProperty('--y',e.clientY-r.top+'px');b.classList.remove('rip');void b.offsetWidth;b.classList.add('rip')});
+
+/* ---------- culling ---------- */
+let cull=[];
+async function cullLoad(files){const L=[...files].filter(f=>f.type.startsWith('image/')).slice(0,24);if(!L.length)return;$('#cull').showModal();$('#cg').innerHTML='<p class="dim">Analyzing…</p>';cull=[];
+ for(const f of L){try{const bm=await createImageBitmap(f),k=Math.min(1,480/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.drawImage(bm,0,0,c.width,c.height);
+  const g=x.getImageData(0,0,c.width,c.height).data;let m=0,cl=0;for(let i=0;i<g.length;i+=4){const y=.299*g[i]+.587*g[i+1]+.114*g[i+2];m+=y;if(y<8||y>247)cl++}
+  const n=g.length/4;cull.push({f,url:c.toDataURL('image/jpeg',.75),sharp:lapVar(c),mean:m/n,clip:cl/n,note:''})}catch(e){}}
+ const mx=Math.max(...cull.map(o=>o.sharp),1);
+ cull.forEach(o=>o.score=Math.round(70*Math.min(1,Math.log10(o.sharp+1)/Math.log10(mx+1))+30*(1-Math.min(1,Math.abs(o.mean-118)/118+o.clip*2))));
+ cull.sort((a,b)=>b.score-a.score);showCull()}
+function showCull(){$('#cn').textContent=cull.length+' photos, best first';$('#cg').innerHTML='';
+ cull.forEach((o,i)=>{const d=document.createElement('div');d.className='c'+(i===0?' best':'');d.style.animationDelay=i*40+'ms';
+  const tag=[o.sharp<80?'soft':'',o.mean<55?'dark':o.mean>200?'bright':'',o.clip>.08?'clipped':''].filter(Boolean).join(', ');
+  d.innerHTML='<img alt="" src="'+o.url+'"><div><b>'+(i===0?'★ ':'')+o.score+'</b> '+esc(o.f.name.slice(0,22))+'<br>'+esc(o.note||tag||'looks good')+'</div>';
+  d.onclick=()=>{$('#cull').close();load(o.f)};$('#cg').append(d)})}
+$('#cullb').onclick=()=>$('#many').click();$('#many').onchange=e=>{cullLoad(e.target.files);e.target.value=''};$('#cx').onclick=()=>$('#cull').close();
+$('#aip').onclick=async()=>{if(!key)return alert('Paste your Gemini key and click Connect first.');if(!cull.length)return;const b=$('#aip');b.disabled=true;b.textContent='Judging…';
+ try{const parts=[];cull.forEach((o,i)=>{parts.push({text:'Photo '+(i+1)+':'});parts.push({inline_data:{mime_type:'image/jpeg',data:o.url.split(',')[1]}})});
+  parts.push({text:'Rank these '+cull.length+' photos from best to worst. Judge sharpness, exposure, composition, expressions and closed eyes. Reply ONLY with JSON: {"ranking":[photo numbers, best first],"notes":{"1":"short reason"}}.'});
+  const r=await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})}),j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
+  const o=JSON.parse((j.candidates[0].content.parts[0].text||'').replace(/```json|```/g,'')),old=[...cull],rk=(o.ranking||[]).map(n=>old[n-1]).filter(Boolean);
+  old.forEach((p,i)=>p.note=(o.notes&&o.notes[i+1])||'');cull=[...new Set([...rk,...old])];showCull()}
+ catch(e){alert(friendly(e.message))}b.disabled=false;b.textContent='AI pick best'};
+
+/* ---------- Lightroom preset (.xmp) ---------- */
+$('#xmp').onclick=()=>{if(!src)return note('Open a photo first.');const nm=prompt('Name this Lightroom preset','Lumière look');if(!nm)return;
+ const sg=v=>(v>0?'+':'')+v,a={Exposure2012:sg((P.brightness/100*1.5).toFixed(2)),Contrast2012:sg(P.contrast),Highlights2012:sg(P.highlights),Shadows2012:sg(P.shadows),Saturation:sg(P.saturation),Sharpness:Math.round(P.sharpness*1.5),IncrementalTemperature:sg(P.warmth),IncrementalTint:sg(P.tint),PostCropVignetteAmount:sg(-P.vignette),GrainAmount:P.grain};
+ if(P.filter==='bw')a.ConvertToGrayscale='True';
+ const at=Object.entries(a).map(([k,v])=>'   crs:'+k+'="'+v+'"').join('\n'),li=t=>'<rdf:Alt><rdf:li xml:lang="x-default">'+t+'</rdf:li></rdf:Alt>';
+ const x='<?xml version="1.0" encoding="UTF-8"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Adobe XMP Core 7.0-c000">\n <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n  <rdf:Description rdf:about=""\n   xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"\n   crs:PresetType="Normal" crs:Cluster="" crs:UUID="'+crypto.randomUUID().toUpperCase()+'" crs:SupportsAmount="False" crs:SupportsColor="True" crs:SupportsMonochrome="True" crs:SupportsHighDynamicRange="True" crs:SupportsNormalDynamicRange="True" crs:SupportsSceneReferred="True" crs:SupportsOutputReferred="True" crs:CameraModelRestriction="" crs:Copyright="" crs:ContactInfo="" crs:Version="15.0" crs:ProcessVersion="11.0" crs:HasSettings="True"\n'+at+'>\n   <crs:Name>'+li(esc(nm))+'</crs:Name>\n   <crs:Group>'+li('Lumière')+'</crs:Group>\n  </rdf:Description>\n </rdf:RDF>\n</x:xmpmeta>\n';
+ const u=URL.createObjectURL(new Blob([x],{type:'application/xml'})),l=document.createElement('a');l.href=u;l.download=(nm.replace(/[^\w -]/g,'')||'preset')+'.xmp';l.click();setTimeout(()=>URL.revokeObjectURL(u),4e3);
+ note('Preset saved. In Lightroom use Presets > Import Presets. Filters other than B&W, local edits and rotation are not included.')};
+
+/* ---------- installable app ---------- */
+let ip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#inst').hidden=false});
+$('#inst').onclick=async()=>{if(!ip)return;ip.prompt();await ip.userChoice;ip=null;$('#inst').hidden=true};
+(()=>{const icon=n=>{const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d');x.fillStyle='#0b0b0d';x.fillRect(0,0,n,n);x.strokeStyle='#c8a97e';
+  [[.30,.035],[.19,.03]].forEach(([r,w])=>{x.lineWidth=n*w;x.beginPath();x.arc(n/2,n/2,n*r,0,7);x.stroke()});x.fillStyle='#ecd2a8';x.beginPath();x.arc(n/2,n/2,n*.07,0,7);x.fill();return c.toDataURL('image/png')};
+ const a=icon(192),b=icon(512),add=(rel,href)=>{const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)};
+ add('apple-touch-icon',a);
+ add('manifest',URL.createObjectURL(new Blob([JSON.stringify({name:'Lumière – AI photo studio',short_name:'Lumière',start_url:location.href.split('#')[0],display:'standalone',background_color:'#0b0b0d',theme_color:'#0b0b0d',
+  icons:[{src:a,sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:b,sizes:'512x512',type:'image/png',purpose:'any maskable'}]})],{type:'application/manifest+json'})))})();
+$('#conn').onclick=connect;$('#send').onclick=()=>send();$('#model').onchange=e=>model=e.target.value;
+$('#in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}};
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{if(!src)return note('Open a photo first with 📎.');send(b.dataset.q)});
+add('a',md('## Welcome to Lumière\nYour AI photo editor.\n- Paste your free Gemini key at the top and click **Connect**\n- Open a photo with 📎 or drag it in\n- Say things like *“make it warmer”* or click **Auto edit**, then fine-tune with the sliders and **Download**'));
+try{const k=localStorage.getItem('lum_key');if(k){$('#key').value=k;$('#rem').checked=true;connect()}}catch(e){}
+</script>
+</body>
+</html>
